@@ -1,4 +1,4 @@
-import { ILoadOptionsFunctions, INodePropertyOptions, IDataObject } from 'n8n-workflow';
+import { IDataObject, ILoadOptionsFunctions, INodePropertyOptions } from 'n8n-workflow';
 import { getDataCollectionFromDataEntryId } from '../helpers/GenericFunctions';
 import { timezones } from '../helpers/TimeZones';
 import { apiRequest } from '../transport';
@@ -7,12 +7,18 @@ import { apiRequest } from '../transport';
 export async function getCalendars(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
   const query = `
             query GetCalendars {
-                calendars {
-                    id
-                    name
-                    isDefaultCalendar
-                    myPermissions
-                }
+              calendars {
+                id
+                name
+                isDefaultCalendar
+                myPermissions
+              }
+              watchableCalendars {
+                id
+                name
+                isDefaultCalendar
+                myPermissions
+              }
             }`;
 
   const result = (await apiRequest.call(this, { query })) as {
@@ -23,10 +29,20 @@ export async function getCalendars(this: ILoadOptionsFunctions): Promise<INodePr
         isDefaultCalendar: boolean;
         myPermissions: string;
       }[];
+      watchableCalendars?: {
+        id: string;
+        name: string;
+        isDefaultCalendar: boolean;
+        myPermissions: string;
+      }[];
     };
   };
 
-  const myCalendars = result?.data?.calendars?.filter((x) => x.myPermissions === 'CanEdit');
+  const allCalendars = [
+    ...(result?.data?.calendars ?? []),
+    ...(result?.data?.watchableCalendars ?? []),
+  ];
+  const myCalendars = allCalendars.filter((x) => x.myPermissions === 'CanEdit');
   return (
     myCalendars?.map((c) => ({
       name: `${c.name}${c.isDefaultCalendar ? ' (default)' : ''}`,
