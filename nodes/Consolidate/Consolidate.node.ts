@@ -29,15 +29,6 @@ export class Consolidate implements INodeType {
     outputs: [NodeConnectionTypes.Main],
     usableAsTool: true,
     credentials: [{ name: 'consolidateApi', required: true }],
-    requestDefaults: {
-      baseURL: '={{ $credentials.baseUrl }}',
-      url: '/graphql',
-      method: 'POST',
-      json: true,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    },
     properties: [
       {
         displayName: 'Resource',

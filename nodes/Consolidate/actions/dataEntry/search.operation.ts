@@ -17,6 +17,8 @@ export const description: INodeProperties[] = [
     name: 'searchString',
     type: 'string',
     default: '',
+    required: true,
+    description: 'String to search for across data entries',
     displayOptions: { show: { resource: ['dataEntry'], operation: ['search'] } },
   },
   {

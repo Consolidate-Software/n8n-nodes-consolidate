@@ -85,7 +85,7 @@ export const description: INodeProperties[] = [
     },
   },
   {
-    displayName: 'Data Collection required',
+    displayName: 'Data Collection Required',
     name: 'typesNotice',
     type: 'notice',
     default: '',
@@ -118,7 +118,7 @@ export async function execute(
     const fieldsUi = this.getNodeParameter('fieldsResource', i, {}) as ResourceMapperValue;
 
     if (!fieldsUi.value)
-      throw new NodeOperationError(this.getNode(), 'At least one field value must be filld.');
+      throw new NodeOperationError(this.getNode(), 'At least one field value must be filled.');
 
     const rawFieldValues = Object.entries(fieldsUi.value);
     const fields = rawFieldValues.map(([rawKey, value]) => {

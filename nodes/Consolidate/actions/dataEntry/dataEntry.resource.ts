@@ -17,11 +17,11 @@ export const description: INodeProperties[] = [
     noDataExpression: true,
     displayOptions: { show: { resource: ['dataEntry'] } },
     options: [
-      { name: 'Create', value: 'create', action: 'Create' },
-      { name: 'Delete', value: 'deleteEntry', action: 'Delete' },
-      { name: 'Get by ID', value: 'getById', action: 'Get by ID' },
-      { name: 'Search', value: 'search', action: 'Search' },
-      { name: 'Update', value: 'update', action: 'Update' },
+      { name: 'Create', value: 'create', action: 'Create a data entry' },
+      { name: 'Delete', value: 'deleteEntry', action: 'Delete a data entry' },
+      { name: 'Get by ID', value: 'getById', action: 'Get a data entry by ID' },
+      { name: 'Search', value: 'search', action: 'Search data entries' },
+      { name: 'Update', value: 'update', action: 'Update a data entry' },
     ],
   },
 
