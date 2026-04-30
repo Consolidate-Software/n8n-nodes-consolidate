@@ -37,10 +37,10 @@ export class Consolidate implements INodeType {
         default: 'dataEntry',
         noDataExpression: true,
         options: [
-          { name: 'Data Entry', value: 'dataEntry' },
           { name: 'Appointment', value: 'appointment' },
-          { name: 'Email', value: 'email' },
           { name: 'Custom API Call', value: 'customQuery' },
+          { name: 'Data Entry', value: 'dataEntry' },
+          { name: 'Email', value: 'email' },
         ],
       },
 
@@ -57,6 +57,13 @@ export class Consolidate implements INodeType {
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
-    return await router.call(this);
+    try {
+      return await router.call(this);
+    } catch (error) {
+      if (this.continueOnFail()) {
+        return [this.helpers.returnJsonArray({ error: 'An error occurred during execution' })];
+      }
+      throw error;
+    }
   }
 }

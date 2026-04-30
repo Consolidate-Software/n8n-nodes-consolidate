@@ -12,6 +12,7 @@ import { apiRequest } from './transport';
 export class ConsolidateTrigger implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'Consolidate Trigger',
+    subtitle: 'Handle Consolidate events via webhooks',
     name: 'consolidateTrigger',
     icon: 'file:consolidate.svg',
     group: ['trigger'],

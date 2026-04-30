@@ -93,7 +93,6 @@ export const description: INodeProperties[] = [
     type: 'options',
     description:
       'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-    // eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-options
     default: 'Europe/Vienna',
     typeOptions: {
       loadOptionsMethod: 'getTimeZones',
