@@ -23,7 +23,7 @@ export const description: INodeProperties[] = [
     options: [
       { name: 'Single', value: 'Single' },
       { name: 'All', value: 'All' },
-      { name: 'ThisAndFuture', value: 'ThisAndFuture' },
+      { name: 'This and Future', value: 'ThisAndFuture' },
     ],
     required: true,
     default: 'Single',

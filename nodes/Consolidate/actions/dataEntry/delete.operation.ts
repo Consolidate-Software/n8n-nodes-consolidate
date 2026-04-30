@@ -17,7 +17,7 @@ export const description: INodeProperties[] = [
     options: [
       {
         name: 'idValues',
-        displayName: 'Id',
+        displayName: 'ID',
         values: [
           {
             displayName: 'ID',
@@ -58,10 +58,10 @@ export async function execute(
     const variables = { input: { ids } };
 
     const gqlRes = await apiRequest.call(this, { query, variables });
-    const data = (gqlRes?.data ?? gqlRes)?.deleteDataEntriesPermanently;
+    const data = (gqlRes?.data ?? gqlRes)?.moveToTrash;
 
     const exec = this.helpers.constructExecutionMetaData(
-      this.helpers.returnJsonArray([{ ids, success: data?.success ?? false }]),
+      this.helpers.returnJsonArray([{ ids, success: data != null }]),
       { itemData: { item: i } },
     );
     returnData.push(...exec);

@@ -12,6 +12,7 @@ import { apiRequest } from './transport';
 export class ConsolidateTrigger implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'Consolidate Trigger',
+    subtitle: 'Handle Consolidate events via webhooks',
     name: 'consolidateTrigger',
     icon: 'file:consolidate.svg',
     group: ['trigger'],
@@ -53,19 +54,19 @@ export class ConsolidateTrigger implements INodeType {
         type: 'multiOptions',
         options: [
           {
-            name: 'dataEntry.Created',
+            name: 'Data Entry Created',
             value: 'DataEntryCreated',
           },
           {
-            name: 'dataEntry.Updated',
+            name: 'Data Entry Updated',
             value: 'DataEntryUpdated',
           },
           {
-            name: 'dataEntry.Deleted',
+            name: 'Data Entry Deleted',
             value: 'DataEntryDeleted',
           },
           {
-            name: 'dataEntry.Restored',
+            name: 'Data Entry Restored',
             value: 'DataEntryRestored',
           },
         ],
@@ -177,6 +178,7 @@ export class ConsolidateTrigger implements INodeType {
           // Remove from the static workflow data so that it is clear
           // that no webhooks are registered anymore
           delete webhookData.webhookId;
+          delete webhookData.webhookSecret;
         }
         return true;
       },

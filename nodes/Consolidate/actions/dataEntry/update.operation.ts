@@ -21,7 +21,7 @@ export const description: INodeProperties[] = [
     options: [
       {
         name: 'idValues',
-        displayName: 'Id',
+        displayName: 'ID',
         values: [
           {
             displayName: 'ID',
@@ -130,7 +130,7 @@ export async function execute(
     const fieldsUi = this.getNodeParameter('fieldsResource', i, {}) as ResourceMapperValue;
 
     if (!fieldsUi.value)
-      throw new NodeOperationError(this.getNode(), 'At least one field value must be filld.');
+      throw new NodeOperationError(this.getNode(), 'At least one field value must be filled.');
 
     const rawFieldValues = Object.entries(fieldsUi.value);
     const fields = rawFieldValues.map(([rawKey, value]) => {
