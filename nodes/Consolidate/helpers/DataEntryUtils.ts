@@ -109,6 +109,17 @@ function getValueAsArray(value: ResourceMapperValue, valueType: FieldValueType):
   }
 }
 
+// Email addresses and phone numbers are { address | number, type }; plain strings keep working.
+function toTypedValue(value: unknown, key: 'address' | 'number') {
+  if (value && typeof value === 'object') {
+    const typed = value as Record<string, unknown>;
+    return { [key]: typed[key], type: typed.type ?? null };
+  }
+
+  if (typeof value !== 'string' || !value.trim()) return null;
+  return { [key]: value.trim() };
+}
+
 export function getFieldValue(
   value: ResourceMapperValue,
   valueType: FieldValueType,
@@ -151,10 +162,14 @@ export function getFieldValue(
       return isSingle ? { link: value } : { linkList: arrayValue() };
 
     case 'PhoneNumber':
-      return isSingle ? { phoneNumber: value ?? '' } : { phoneNumberList: arrayValue() };
+      return isSingle
+        ? { phoneNumber: toTypedValue(value, 'number') }
+        : { phoneNumberList: arrayValue().map((v) => toTypedValue(v, 'number')).filter(Boolean) };
 
     case 'EmailAddress':
-      return isSingle ? { emailAddress: value } : { emailAddressList: arrayValue() };
+      return isSingle
+        ? { emailAddress: toTypedValue(value, 'address') }
+        : { emailAddressList: arrayValue().map((v) => toTypedValue(v, 'address')).filter(Boolean) };
 
     case 'RichText':
       return isSingle
