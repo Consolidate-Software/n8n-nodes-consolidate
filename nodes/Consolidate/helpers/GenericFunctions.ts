@@ -8,10 +8,10 @@ import type {
 } from 'n8n-workflow';
 import { apiRequest } from '../transport';
 
-export async function getDataCollectionFromDataEntryId(
+export async function getDataEntryInfo(
   this: IExecuteFunctions | IWebhookFunctions | IHookFunctions | ILoadOptionsFunctions,
   ids: IDataObject,
-) {
+): Promise<{ dataCollection: string; types: string[] } | undefined> {
   const idList = Array.isArray(ids.idValues) ? ids.idValues : [];
   if (idList.length === 0) {
     return undefined;
@@ -24,12 +24,40 @@ export async function getDataCollectionFromDataEntryId(
         query($id: ID!) {
             dataEntry(id:$id) {
                 dataCollection
+                dataTypes {
+                    key
+                }
             }
         }`,
     variables: { id },
   };
 
-  return (await apiRequest.call(this, body)).data.dataEntry.dataCollection;
+  const dataEntry = (await apiRequest.call(this, body)).data?.dataEntry;
+  if (!dataEntry) {
+    return undefined;
+  }
+
+  return {
+    dataCollection: dataEntry.dataCollection,
+    types: ((dataEntry.dataTypes ?? []) as Array<{ key: string }>).map((t) => t.key),
+  };
+}
+
+// Type option of the update that removes all types.
+export const NO_TYPE = '__noType__';
+
+// The types an update sends: undefined keeps the entry's types, an empty list removes them.
+export function getUpdateTypes(selectedTypes: string[]): string[] | undefined {
+  const types = selectedTypes.filter((t) => t && t !== NO_TYPE);
+  if (types.length > 0) return types;
+  return selectedTypes.includes(NO_TYPE) ? [] : undefined;
+}
+
+export async function getDataCollectionFromDataEntryId(
+  this: IExecuteFunctions | IWebhookFunctions | IHookFunctions | ILoadOptionsFunctions,
+  ids: IDataObject,
+) {
+  return (await getDataEntryInfo.call(this, ids))?.dataCollection;
 }
 
 export function eventsExist(eventTypes: string[], currentEventTypes: string[]) {

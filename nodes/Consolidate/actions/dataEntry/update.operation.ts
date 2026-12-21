@@ -8,6 +8,7 @@ import {
 } from 'n8n-workflow';
 import { FieldMetaData, FieldValueType, getFieldValue } from '../../helpers/DataEntryUtils';
 import { DATA_ENTRY_FRAGMENTS } from '../../helpers/Fragments';
+import { getUpdateTypes, NO_TYPE } from '../../helpers/GenericFunctions';
 import { apiRequest } from '../../transport';
 
 export const description: INodeProperties[] = [
@@ -42,7 +43,7 @@ export const description: INodeProperties[] = [
     type: 'fixedCollection',
     typeOptions: { multipleValues: true },
     default: {},
-    description: 'Optional types to set. If not set, the types will remain unchanged.',
+    description: `Optional types that replace the current ones. If not set, the types will remain unchanged. "No Type" (${NO_TYPE}) removes all types and deletes the values of their fields.`,
     options: [
       {
         name: 'typeValues',
@@ -75,7 +76,7 @@ export const description: INodeProperties[] = [
     },
     noDataExpression: true,
     typeOptions: {
-      loadOptionsDependsOn: ['types.typeValues[0].typeId[0]', 'id.idValues[0].id'],
+      loadOptionsDependsOn: ['typesUpdate.typeValues[0].typeId', 'id.idValues[0].id'],
       resourceMapper: {
         resourceMapperMethod: 'getMappingColumns',
         mode: 'add',
@@ -123,16 +124,19 @@ export async function execute(
 
     const typesUi = this.getNodeParameter('typesUpdate', i, {}) as IDataObject;
     const typesList = Array.isArray(typesUi.typeValues) ? typesUi.typeValues : [];
-    const types = typesList.map((f) => f.typeId);
+    const types = getUpdateTypes(typesList.map((f) => f.typeId as string));
 
     const updateMode = this.getNodeParameter('updateMode', i) as 'Replace' | 'Append';
 
     const fieldsUi = this.getNodeParameter('fieldsResource', i, {}) as ResourceMapperValue;
 
-    if (!fieldsUi.value)
-      throw new NodeOperationError(this.getNode(), 'At least one field value must be filled.');
+    if (!fieldsUi.value && types === undefined)
+      throw new NodeOperationError(
+        this.getNode(),
+        'At least one field value must be filled or the types must be changed.',
+      );
 
-    const rawFieldValues = Object.entries(fieldsUi.value);
+    const rawFieldValues = Object.entries(fieldsUi.value ?? {});
     const fields = rawFieldValues.map(([rawKey, value]) => {
       const meta = JSON.parse(rawKey) as FieldMetaData;
       const fieldValue = getFieldValue(value, meta.valueType as FieldValueType, meta.selectionType);

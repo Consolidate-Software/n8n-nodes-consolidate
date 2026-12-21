@@ -1,5 +1,5 @@
 import { IDataObject, ILoadOptionsFunctions, INodePropertyOptions } from 'n8n-workflow';
-import { getDataCollectionFromDataEntryId } from '../helpers/GenericFunctions';
+import { getDataCollectionFromDataEntryId, NO_TYPE } from '../helpers/GenericFunctions';
 import { timezones } from '../helpers/TimeZones';
 import { apiRequest } from '../transport';
 
@@ -228,8 +228,14 @@ export async function getTypes(this: ILoadOptionsFunctions): Promise<INodeProper
   };
 
   const types = result?.data?.dataForm?.types ?? [];
-  return types.map((t) => ({
+  const options = types.map((t) => ({
     name: t.displayName,
     value: t.key,
   }));
+
+  if (this.getCurrentNodeParameter('operation') === 'update') {
+    options.unshift({ name: 'No Type (Remove All Types)', value: NO_TYPE });
+  }
+
+  return options;
 }
