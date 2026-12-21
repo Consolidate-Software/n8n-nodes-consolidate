@@ -37,12 +37,22 @@ export const description: INodeProperties[] = [
     displayOptions: { show: { resource: ['dataEntry'], operation: ['update'] } },
   },
   {
+    displayName: 'Remove All Types',
+    name: 'removeTypes',
+    type: 'boolean',
+    default: false,
+    description:
+      'Whether to remove all types from the entry. The values of fields that belong to a removed type are deleted.',
+    displayOptions: { show: { resource: ['dataEntry'], operation: ['update'] } },
+  },
+  {
     displayName: 'Types',
     name: 'typesUpdate',
     type: 'fixedCollection',
     typeOptions: { multipleValues: true },
     default: {},
-    description: 'Optional types to set. If not set, the types will remain unchanged.',
+    description:
+      'Optional types that replace the current ones. If not set, the types will remain unchanged.',
     options: [
       {
         name: 'typeValues',
@@ -63,7 +73,10 @@ export const description: INodeProperties[] = [
         ],
       },
     ],
-    displayOptions: { show: { resource: ['dataEntry'], operation: ['update'] } },
+    displayOptions: {
+      show: { resource: ['dataEntry'], operation: ['update'] },
+      hide: { removeTypes: [true] },
+    },
   },
   {
     displayName: 'Fields Resource',
@@ -75,7 +88,11 @@ export const description: INodeProperties[] = [
     },
     noDataExpression: true,
     typeOptions: {
-      loadOptionsDependsOn: ['types.typeValues[0].typeId[0]', 'id.idValues[0].id'],
+      loadOptionsDependsOn: [
+        'typesUpdate.typeValues[0].typeId',
+        'removeTypes',
+        'id.idValues[0].id',
+      ],
       resourceMapper: {
         resourceMapperMethod: 'getMappingColumns',
         mode: 'add',
@@ -121,18 +138,24 @@ export async function execute(
     const idList = Array.isArray(idsUi.idValues) ? idsUi.idValues : [];
     const ids = idList.map((f) => ({ id: f.id }));
 
+    const removeTypes = this.getNodeParameter('removeTypes', i, false) as boolean;
     const typesUi = this.getNodeParameter('typesUpdate', i, {}) as IDataObject;
     const typesList = Array.isArray(typesUi.typeValues) ? typesUi.typeValues : [];
-    const types = typesList.map((f) => f.typeId);
+    const selectedTypes = typesList.map((f) => f.typeId as string).filter(Boolean);
+    // The API removes all types for an empty list and keeps them when the list is left out
+    const types = removeTypes ? [] : selectedTypes.length > 0 ? selectedTypes : undefined;
 
     const updateMode = this.getNodeParameter('updateMode', i) as 'Replace' | 'Append';
 
     const fieldsUi = this.getNodeParameter('fieldsResource', i, {}) as ResourceMapperValue;
 
-    if (!fieldsUi.value)
-      throw new NodeOperationError(this.getNode(), 'At least one field value must be filled.');
+    if (!fieldsUi.value && types === undefined)
+      throw new NodeOperationError(
+        this.getNode(),
+        'At least one field value must be filled or the types must be changed.',
+      );
 
-    const rawFieldValues = Object.entries(fieldsUi.value);
+    const rawFieldValues = Object.entries(fieldsUi.value ?? {});
     const fields = rawFieldValues.map(([rawKey, value]) => {
       const meta = JSON.parse(rawKey) as FieldMetaData;
       const fieldValue = getFieldValue(value, meta.valueType as FieldValueType, meta.selectionType);

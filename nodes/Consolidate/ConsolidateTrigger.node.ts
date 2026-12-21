@@ -170,11 +170,9 @@ export class ConsolidateTrigger implements INodeType {
 
           const variables = { input: { id: webhookData.webhookId } };
 
-          const responseData = await apiRequest.call(this, { query, variables });
+          // success is false when the webhook no longer exists, which is the state we want as well
+          await apiRequest.call(this, { query, variables });
 
-          if (!responseData.success) {
-            return false;
-          }
           // Remove from the static workflow data so that it is clear
           // that no webhooks are registered anymore
           delete webhookData.webhookId;

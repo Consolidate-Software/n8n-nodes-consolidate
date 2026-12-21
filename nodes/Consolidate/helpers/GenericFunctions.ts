@@ -8,10 +8,10 @@ import type {
 } from 'n8n-workflow';
 import { apiRequest } from '../transport';
 
-export async function getDataCollectionFromDataEntryId(
+export async function getDataEntryInfo(
   this: IExecuteFunctions | IWebhookFunctions | IHookFunctions | ILoadOptionsFunctions,
   ids: IDataObject,
-) {
+): Promise<{ dataCollection: string; types: string[] } | undefined> {
   const idList = Array.isArray(ids.idValues) ? ids.idValues : [];
   if (idList.length === 0) {
     return undefined;
@@ -24,12 +24,30 @@ export async function getDataCollectionFromDataEntryId(
         query($id: ID!) {
             dataEntry(id:$id) {
                 dataCollection
+                dataTypes {
+                    key
+                }
             }
         }`,
     variables: { id },
   };
 
-  return (await apiRequest.call(this, body)).data.dataEntry.dataCollection;
+  const dataEntry = (await apiRequest.call(this, body)).data?.dataEntry;
+  if (!dataEntry) {
+    return undefined;
+  }
+
+  return {
+    dataCollection: dataEntry.dataCollection,
+    types: ((dataEntry.dataTypes ?? []) as Array<{ key: string }>).map((t) => t.key),
+  };
+}
+
+export async function getDataCollectionFromDataEntryId(
+  this: IExecuteFunctions | IWebhookFunctions | IHookFunctions | ILoadOptionsFunctions,
+  ids: IDataObject,
+) {
+  return (await getDataEntryInfo.call(this, ids))?.dataCollection;
 }
 
 export function eventsExist(eventTypes: string[], currentEventTypes: string[]) {

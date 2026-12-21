@@ -7,7 +7,7 @@ import {
   mapFieldTypesToN8n,
   UserOption,
 } from '../helpers/DataEntryUtils';
-import { getDataCollectionFromDataEntryId } from '../helpers/GenericFunctions';
+import { getDataEntryInfo } from '../helpers/GenericFunctions';
 import { apiRequest } from '../transport';
 
 function getUniqueFields(result: { data?: { dataForm?: DataForm } }, typeIds: string[]) {
@@ -45,17 +45,32 @@ function getUniqueStatuses(result: { data?: { dataForm?: DataForm } }, typeIds: 
 export async function getMappingColumns(
   this: ILoadOptionsFunctions,
 ): Promise<ResourceMapperFields> {
+  const resource = this.getCurrentNodeParameter('resource');
+  const operation = this.getCurrentNodeParameter('operation');
+  const isUpdate = resource === 'dataEntry' && operation === 'update';
+
   let dataCollection = this.getCurrentNodeParameter('dataCollection') as string | undefined;
+  let currentTypes: string[] = [];
   const ids = this.getCurrentNodeParameter('id') as IDataObject | undefined;
 
   if (ids) {
-    dataCollection = await getDataCollectionFromDataEntryId.call(this, ids);
+    const dataEntry = await getDataEntryInfo.call(this, ids);
+    dataCollection = dataEntry?.dataCollection;
+    currentTypes = dataEntry?.types ?? [];
   }
   if (!dataCollection) return { fields: [] };
 
-  const typesUi = this.getNodeParameter('types', {}) as IDataObject;
+  const typesUi = (this.getCurrentNodeParameter(isUpdate ? 'typesUpdate' : 'types') ??
+    {}) as IDataObject;
   const typesList = Array.isArray(typesUi.typeValues) ? typesUi.typeValues : [];
-  const typeIds = typesList.map((f) => f.typeId);
+  const selectedTypes = typesList.map((f) => f.typeId as string).filter(Boolean);
+
+  // Update: offer the fields of the types the entry has after the update.
+  let typeIds = selectedTypes;
+  if (isUpdate) {
+    if (this.getCurrentNodeParameter('removeTypes') === true) typeIds = [];
+    else if (selectedTypes.length === 0) typeIds = currentTypes;
+  }
 
   const dataFormBody = {
     query: `
@@ -124,9 +139,6 @@ export async function getMappingColumns(
 
   const uniqueFields = getUniqueFields(result, typeIds);
 
-  const resource = this.getCurrentNodeParameter('resource');
-  const operation = this.getCurrentNodeParameter('operation');
-
   const fields = uniqueFields
     .filter((f) => f.fieldType === 'Value')
     .map((field) => {
@@ -135,8 +147,7 @@ export async function getMappingColumns(
           ? 'provide values in JSON array'
           : 'separate values with comma';
 
-      const required =
-        resource === 'dataEntry' && operation === 'update' ? false : Boolean(field.required);
+      const required = isUpdate ? false : Boolean(field.required);
 
       return {
         id: JSON.stringify({
