@@ -8,6 +8,7 @@ import {
 } from 'n8n-workflow';
 import { FieldMetaData, FieldValueType, getFieldValue } from '../../helpers/DataEntryUtils';
 import { DATA_ENTRY_FRAGMENTS } from '../../helpers/Fragments';
+import { getUpdateTypes, NO_TYPE } from '../../helpers/GenericFunctions';
 import { apiRequest } from '../../transport';
 
 export const description: INodeProperties[] = [
@@ -37,22 +38,12 @@ export const description: INodeProperties[] = [
     displayOptions: { show: { resource: ['dataEntry'], operation: ['update'] } },
   },
   {
-    displayName: 'Remove All Types',
-    name: 'removeTypes',
-    type: 'boolean',
-    default: false,
-    description:
-      'Whether to remove all types from the entry. The values of fields that belong to a removed type are deleted.',
-    displayOptions: { show: { resource: ['dataEntry'], operation: ['update'] } },
-  },
-  {
     displayName: 'Types',
     name: 'typesUpdate',
     type: 'fixedCollection',
     typeOptions: { multipleValues: true },
     default: {},
-    description:
-      'Optional types that replace the current ones. If not set, the types will remain unchanged.',
+    description: `Optional types that replace the current ones. If not set, the types will remain unchanged. "No Type" (${NO_TYPE}) removes all types and deletes the values of their fields.`,
     options: [
       {
         name: 'typeValues',
@@ -73,10 +64,7 @@ export const description: INodeProperties[] = [
         ],
       },
     ],
-    displayOptions: {
-      show: { resource: ['dataEntry'], operation: ['update'] },
-      hide: { removeTypes: [true] },
-    },
+    displayOptions: { show: { resource: ['dataEntry'], operation: ['update'] } },
   },
   {
     displayName: 'Fields Resource',
@@ -88,11 +76,7 @@ export const description: INodeProperties[] = [
     },
     noDataExpression: true,
     typeOptions: {
-      loadOptionsDependsOn: [
-        'typesUpdate.typeValues[0].typeId',
-        'removeTypes',
-        'id.idValues[0].id',
-      ],
+      loadOptionsDependsOn: ['typesUpdate.typeValues[0].typeId', 'id.idValues[0].id'],
       resourceMapper: {
         resourceMapperMethod: 'getMappingColumns',
         mode: 'add',
@@ -138,12 +122,9 @@ export async function execute(
     const idList = Array.isArray(idsUi.idValues) ? idsUi.idValues : [];
     const ids = idList.map((f) => ({ id: f.id }));
 
-    const removeTypes = this.getNodeParameter('removeTypes', i, false) as boolean;
     const typesUi = this.getNodeParameter('typesUpdate', i, {}) as IDataObject;
     const typesList = Array.isArray(typesUi.typeValues) ? typesUi.typeValues : [];
-    const selectedTypes = typesList.map((f) => f.typeId as string).filter(Boolean);
-    // The API removes all types for an empty list and keeps them when the list is left out
-    const types = removeTypes ? [] : selectedTypes.length > 0 ? selectedTypes : undefined;
+    const types = getUpdateTypes(typesList.map((f) => f.typeId as string));
 
     const updateMode = this.getNodeParameter('updateMode', i) as 'Replace' | 'Append';
 

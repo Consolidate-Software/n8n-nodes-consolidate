@@ -43,6 +43,16 @@ export async function getDataEntryInfo(
   };
 }
 
+// Type option of the update that removes all types.
+export const NO_TYPE = '__noType__';
+
+// The types an update sends: undefined keeps the entry's types, an empty list removes them.
+export function getUpdateTypes(selectedTypes: string[]): string[] | undefined {
+  const types = selectedTypes.filter((t) => t && t !== NO_TYPE);
+  if (types.length > 0) return types;
+  return selectedTypes.includes(NO_TYPE) ? [] : undefined;
+}
+
 export async function getDataCollectionFromDataEntryId(
   this: IExecuteFunctions | IWebhookFunctions | IHookFunctions | ILoadOptionsFunctions,
   ids: IDataObject,

@@ -7,7 +7,7 @@ import {
   mapFieldTypesToN8n,
   UserOption,
 } from '../helpers/DataEntryUtils';
-import { getDataEntryInfo } from '../helpers/GenericFunctions';
+import { getDataEntryInfo, getUpdateTypes } from '../helpers/GenericFunctions';
 import { apiRequest } from '../transport';
 
 function getUniqueFields(result: { data?: { dataForm?: DataForm } }, typeIds: string[]) {
@@ -66,11 +66,7 @@ export async function getMappingColumns(
   const selectedTypes = typesList.map((f) => f.typeId as string).filter(Boolean);
 
   // Update: offer the fields of the types the entry has after the update.
-  let typeIds = selectedTypes;
-  if (isUpdate) {
-    if (this.getCurrentNodeParameter('removeTypes') === true) typeIds = [];
-    else if (selectedTypes.length === 0) typeIds = currentTypes;
-  }
+  const typeIds = isUpdate ? (getUpdateTypes(selectedTypes) ?? currentTypes) : selectedTypes;
 
   const dataFormBody = {
     query: `
