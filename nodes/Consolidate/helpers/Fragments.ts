@@ -110,8 +110,11 @@ export const DATA_ENTRY_FRAGMENTS = `
         ... on LinkFieldValue         { link: value }
         ... on LinkListFieldValue     { linkList: value }
 
-        ... on EmailAddressFieldValue     { emailAddress: value }
-        ... on EmailAddressListFieldValue { emailAddressList: value }
+        ... on EmailAddressFieldValue     { emailAddress: value { address type } }
+        ... on EmailAddressListFieldValue { emailAddressList: value { address type } }
+
+        ... on PhoneNumberFieldValue      { phoneNumber: value { number type } }
+        ... on PhoneNumberListFieldValue  { phoneNumberList: value { number type } }
 
         ... on CustomFieldValue       { custom: value }
         ... on CustomListFieldValue   { customList: value }
